@@ -124,14 +124,13 @@ body.drive.ctl-pad .pad,body.drive.ctl-pad .acts{display:none}
   <button id="turbo" aria-pressed="false">Turbo</button>
   <button id="auto" aria-pressed="false">Autopiloot</button>
   <button id="horn">Toeter</button>
-  <button id="light" aria-pressed="false">Lichten</button>
   <button id="camBtn">Camera: achter</button>
   <button id="snd" aria-pressed="false">Geluid uit</button>
 </div>
 <div class="ble-ui" aria-label="Knoppenbesturing">
   <div class="dpad"><button class="u" data-k="ArrowUp" aria-label="Vooruit">↑</button><button class="l" data-k="ArrowLeft" aria-label="Links">←</button><button class="r" data-k="ArrowRight" aria-label="Rechts">→</button><button class="d" data-k="ArrowDown" aria-label="Achteruit">↓</button></div>
   <div class="mid"><label>Speed <input id="speed2" type="range" min="10" max="100" step="5" value="60" aria-label="Snelheid"><span id="speedVal2">60</span></label>
-    <div class="row"><button id="light2" aria-pressed="false">Light</button><button id="horn2">Horn</button></div></div>
+    <div class="row"><button id="horn2">Horn</button></div></div>
   <div class="abcd"><button class="a" id="bA" aria-label="A: autopiloot">A</button><button class="b" id="bB" aria-label="B: turbo">B</button><button class="c" id="bC" aria-label="C: camera">C</button><button class="dd" id="bD" aria-label="D: stop">D</button><small>A auto · B turbo · C camera · D stop</small></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -507,7 +506,6 @@ function bodyRace() {   // the 3D-printable body: exactly the STL files from the
     for (const xc of [-55, 10]) for (const mm of [M([0, 0, 1, xc - 7, 1, 0, 0, 105, 0, 1, 0, 0]), M([0, 0, -1, xc + 7, -1, 0, 0, -105, 0, 1, 0, 0])]) add(mm);
     add(M([1, 0, 0, 135, 0, 0, -1, 7, 0, 1, 0, 0])); add(M([-1, 0, 0, -135, 0, 0, 1, -7, 0, 1, 0, 0]));
     function add(mm) { const m = new THREE.Mesh(geo, blk); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.userData.label = 'Klikklem (3D-print)'; m.userData.group = 'Carrosserie'; frame.add(m); } });
-  for (const z of [-1, 1]) { const l = boxM(0.004, 0.006, 0.03, mat(0xfff6d8, { emissive: 0xfff6d8, emissiveIntensity: 0.6 }), 0.193, 0.074, z * 0.058); l.userData.lamp = true; g.add(l); }
   return g;
 }
 function bodyPolice() {
@@ -606,7 +604,7 @@ pad.addEventListener('pointerdown', e => { padId = e.pointerId; pad.setPointerCa
 pad.addEventListener('pointermove', e => { if (e.pointerId === padId) padMove(e); });
 const padEnd = e => { if (e.pointerId !== padId) return; padId = null; input.t = input.s = 0; knob.style.transform = ''; };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
-addEventListener('keydown', e => { if (mode !== 'drive') return; input.keys[e.code] = true; if (e.code === 'Space') { setTurbo(true); e.preventDefault(); } if (e.code === 'KeyH' && !e.repeat) hornStart(); if (e.code === 'KeyL') setLight(); if (e.code === 'KeyP') toggleAuto(); if (e.code === 'KeyC') cycleCam();
+addEventListener('keydown', e => { if (mode !== 'drive') return; input.keys[e.code] = true; if (e.code === 'Space') { setTurbo(true); e.preventDefault(); } if (e.code === 'KeyH' && !e.repeat) hornStart(); if (e.code === 'KeyP') toggleAuto(); if (e.code === 'KeyC') cycleCam();
   if (/^Arrow|Key[WASD]/.test(e.code)) { e.preventDefault(); if (input.auto) toggleAuto(false); } });
 addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'Space') setTurbo(false); if (e.code === 'KeyH') hornStop(); });
 function setTurbo(on) { input.turbo = on; $('turbo').setAttribute('aria-pressed', on); }
@@ -630,13 +628,6 @@ $('bA').addEventListener('click', () => toggleAuto());
 $('bB').addEventListener('pointerdown', e => { e.preventDefault(); setTurbo(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('bB').addEventListener(ev, () => setTurbo(false));
 $('bC').addEventListener('click', cycleCam);
 $('bD').addEventListener('click', () => { toggleAuto(false); st.vL = st.vR = 0; Object.keys(input.keys).forEach(k => input.keys[k] = false); bleSend('X'); });
-// headlights
-const headL = new THREE.SpotLight(0xfff4dd, 0, 4, 0.5, 0.6, 1.2); headL.position.set(0.14, 0.07, 0); const headT = new THREE.Object3D(); headT.position.set(1.2, 0, 0); car.add(headL, headT); headL.target = headT;
-let lightsOn = false;
-function setLight(on) { lightsOn = on === undefined ? !lightsOn : on; headL.intensity = lightsOn ? 6 : 0; ['light', 'light2'].forEach(id => $(id).setAttribute('aria-pressed', lightsOn));
-  for (const b of Object.values(BODY)) b.traverse(o => { if (o.isMesh && o.userData.lamp) o.material.emissiveIntensity = lightsOn ? 3 : 0.6; }); }
-$('light').addEventListener('click', () => setLight()); $('light2').addEventListener('click', () => setLight());
-
 // lap timer (racecircuit)
 const lapState = { n: 0, start: 0, best: null, last: null, armed: false, reset() { this.n = 0; this.start = 0; this.best = null; this.last = null; this.armed = false; } };
 
