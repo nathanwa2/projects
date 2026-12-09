@@ -215,8 +215,8 @@ function mergeRepeats(scn) {
   }
 }
 
-function pivotAt(parent, point, meshes) {   // a group at `point` (parent space) that keeps the meshes where they are
-  const p = new THREE.Group(); p.position.copy(point); parent.add(p); p.updateMatrixWorld(true);
+function pivotAt(parent, point, meshes, tilt = 0) {   // a group at `point` (parent space) that keeps the meshes where they are
+  const p = new THREE.Group(); p.position.copy(point); p.rotation.order = 'ZYX'; p.rotation.z = tilt; parent.add(p); p.updateMatrixWorld(true);
   meshes.forEach(m => p.attach(m)); return p;
 }
 
@@ -262,7 +262,7 @@ loadModel().then(g => {
   }
   for (const rc of raceCenters) {
     const mine = split.filter(m => { const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()); return Math.abs(c.z - rc.z) < 0.04; });
-    const sw = pivotAt(root, rc, mine);
+    const sw = pivotAt(root, root.worldToLocal(rc.clone()), mine, TILT);   // swivel axis = the caster's own (tilted) axis, in root space
     const wheelParts = mine.filter(m => /^Caster (wheel|axle rivet)/.test(m.userData.label));
     const wc = new THREE.Box3(); wheelParts.forEach(m => wc.expandByObject(m)); const wcw = wc.getCenter(new THREE.Vector3());
     const spin = pivotAt(sw, sw.worldToLocal(wcw.clone()), wheelParts);
@@ -769,7 +769,7 @@ let fpsN = 0, fpsT = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 55 : 38; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 renderer.setAnimationLoop(render);
-window.__app = { setMode, setEnv, setBody, st, input, toggleAuto };
+window.__app = { setMode, setEnv, setBody, st, input, toggleAuto, casters, camera, controls };
 }
 </script>
 </body>
