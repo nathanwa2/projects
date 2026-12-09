@@ -45,6 +45,28 @@ body.drive .acts{display:flex}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#0d1714e6;color:#fff;padding:8px 14px;border-radius:10px;font-weight:600;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90vw}
 .toast.on{opacity:1}
 .ble{font-size:12px;color:var(--mute);margin-top:4px}
+/* BLE Controller style: D-pad, speed slider, A-D buttons */
+.ble-ui{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom)) 0;display:none;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 14px;z-index:6;pointer-events:none}
+body.drive.ctl-pad .ble-ui{display:flex}
+body.drive.ctl-pad .pad,body.drive.ctl-pad .acts{display:none}
+.dpad{position:relative;width:168px;height:168px;border-radius:50%;background:#0f1a1fd9;border:2px solid #4fd1e866;pointer-events:auto;touch-action:none;box-shadow:0 0 24px #4fd1e822 inset}
+.dpad button{position:absolute;width:56px;height:56px;border-radius:14px;background:#13262c;border:1px solid #4fd1e855;color:#7fe3f2;font-size:24px;padding:0;min-height:0;touch-action:none}
+.dpad button[aria-pressed=true]{background:#1f4a55;color:#fff}
+.dpad .u{left:56px;top:6px}.dpad .d{left:56px;bottom:6px}.dpad .l{left:6px;top:56px}.dpad .r{right:6px;top:56px}
+.mid{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto;background:#0f1a1fd9;border-radius:16px;padding:10px 14px;border:1px solid #4fd1e844;color:#bfeff7}
+.mid label{font:600 12px system-ui;letter-spacing:.04em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mid input{width:150px;accent-color:#4fd1e8}
+.mid .row{display:flex;gap:8px}
+.mid .row button,.abcd button{background:#13262c;border:1px solid #4fd1e866;color:#bfeff7;font-weight:700}
+.mid .row button[aria-pressed=true]{background:#4fd1e8;color:#06232a}
+.abcd{position:relative;width:168px;height:168px;pointer-events:auto}
+.abcd button{position:absolute;width:56px;height:56px;border-radius:50%;padding:0;min-height:0;font-size:16px}
+.abcd .a{left:56px;top:0}.abcd .b{right:0;top:56px}.abcd .c{left:56px;bottom:0}.abcd .dd{left:0;top:56px}
+.abcd small{position:absolute;left:0;right:0;bottom:-18px;text-align:center;color:#ffffffcc;font:600 11px system-ui;text-shadow:0 1px 3px #000}
+.speedbox{display:flex;flex-direction:column;gap:4px;font:600 12px system-ui;color:#fff;text-align:right}
+.speedbox input{width:150px;accent-color:#e8730c}
+@media(max-width:700px){.ble-ui{gap:6px;padding:0 8px}.dpad,.abcd{width:138px;height:138px}.dpad button,.abcd button{width:46px;height:46px}.dpad .u,.dpad .d,.abcd .a,.abcd .c{left:46px}.dpad .l,.dpad .r,.abcd .b,.abcd .dd{top:46px}.mid{padding:8px}.mid input{width:96px}}
+@media(max-width:700px) and (orientation:portrait){body.drive.ctl-pad .ble-ui{flex-wrap:wrap;justify-content:center}.mid{order:-1;width:100%;flex-direction:row;justify-content:center}}
 @media(max-width:700px){
   .panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:46%;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   h1{font-size:18px}.top{top:max(8px,env(safe-area-inset-top))}
@@ -53,6 +75,12 @@ body.drive .acts{display:flex}
   .hud{top:auto;right:auto;left:12px;top:calc(60px + env(safe-area-inset-top));min-width:0;padding:8px 12px}
   .hud .big{font-size:24px}
   .pad{width:136px;height:136px}
+}
+@media(max-height:500px){
+  body.drive .panel{display:none}body.drive.opts .panel{display:block;top:8px;bottom:auto;left:8px;right:auto;width:300px;max-height:calc(100% - 16px);border-radius:14px}
+  body.drive #optToggle{display:block;left:auto;right:12px;bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+  .hud{top:8px;right:auto;left:12px;padding:6px 10px;min-width:0}.hud .big{font-size:22px}.top{top:6px}
+  .ble-ui{bottom:calc(8px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -82,19 +110,29 @@ body.drive .acts{display:flex}
       <button id="reset">Beginbeeld</button>
     </div>
   </div>
+  <div class="lbl drive-tip">Besturing</div>
+  <div class="grp drive-tip" id="ctlStyle"><button data-c="joy" aria-pressed="true">Joystick</button><button data-c="pad" aria-pressed="false">Knoppen (zoals BLE Controller)</button></div>
   <div class="lbl">Echte auto (experimenteel)</div>
   <div class="grp"><button id="bleBtn">Verbind via Bluetooth</button></div>
   <div class="ble" id="bleInfo">Stuurt dezelfde commando's als de LightBlue-test (S, X, L, R, +, −) naar de BT401. Werkt in Chrome op Android of laptop, of in de Bluefy-app op iPhone.</div>
 </aside>
 <button id="optToggle" aria-expanded="false">Opties</button>
-<div class="hud" id="hud"><div class="big" id="spd">0</div><small>km/u (schaalsnelheid)</small><small id="lap"></small></div>
+<div class="hud" id="hud"><div class="big" id="spd">0</div><small>km/u · echte wagentje haalt ± 3 km/u</small><small id="lap"></small>
+  <div class="speedbox"><label for="speed">Snelheid <span id="speedVal">60</span>%</label><input id="speed" type="range" min="10" max="100" step="5" value="60" aria-label="Snelheid"></div></div>
 <div class="pad" id="pad" aria-label="Joystick"><i id="knob"></i></div>
 <div class="acts">
   <button id="turbo" aria-pressed="false">Turbo</button>
   <button id="auto" aria-pressed="false">Autopiloot</button>
   <button id="horn">Toeter</button>
+  <button id="light" aria-pressed="false">Lichten</button>
   <button id="camBtn">Camera: achter</button>
   <button id="snd" aria-pressed="false">Geluid uit</button>
+</div>
+<div class="ble-ui" aria-label="Knoppenbesturing">
+  <div class="dpad"><button class="u" data-k="ArrowUp" aria-label="Vooruit">↑</button><button class="l" data-k="ArrowLeft" aria-label="Links">←</button><button class="r" data-k="ArrowRight" aria-label="Rechts">→</button><button class="d" data-k="ArrowDown" aria-label="Achteruit">↓</button></div>
+  <div class="mid"><label>Speed <input id="speed2" type="range" min="10" max="100" step="5" value="60" aria-label="Snelheid"><span id="speedVal2">60</span></label>
+    <div class="row"><button id="light2" aria-pressed="false">Light</button><button id="horn2">Horn</button></div></div>
+  <div class="abcd"><button class="a" id="bA" aria-label="A: autopiloot">A</button><button class="b" id="bB" aria-label="B: turbo">B</button><button class="c" id="bC" aria-label="C: camera">C</button><button class="dd" id="bD" aria-label="D: stop">D</button><small>A auto · B turbo · C camera · D stop</small></div>
 </div>
 <div class="toast" id="toast"></div>
 <script type="module">
@@ -102,19 +140,19 @@ body.drive .acts{display:flex}
 const THREE = await import('three');
 const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+const BGU = await import('three/addons/utils/BufferGeometryUtils.js'); const { mergeGeometries } = BGU; window.__bgu = BGU;
 const $ = id => document.getElementById(id);
 const isPhone = matchMedia('(max-width:700px)').matches || /Mobi|Android|iPhone/.test(navigator.userAgent);
 
 // ================= renderer / scene =================
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isPhone ? 1.75 : 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isPhone || devicePixelRatio < 2, powerPreference: 'high-performance' });
+let dprMax = Math.min(devicePixelRatio, isPhone ? 1.5 : 2), dpr = dprMax; renderer.setPixelRatio(dpr);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1, 0.005, 1500);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.12; controls.maxDistance = 2.5;
 const hemi = new THREE.HemisphereLight(0xffffff, 0xb8c4bf, 1.6); scene.add(hemi);
@@ -453,20 +491,23 @@ const roundel = (txt, fg = '#111', ring = '#fff') => canvasTex(128, 128, (c) => 
   c.fillStyle = fg; c.font = '900 80px system-ui, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 64, 70); });
 const W2 = 0.196;   // body width: covers the plate, clears the wheels
 const flames = [];
-function bodyRace() {
-  const g = new THREE.Group(); const red = mat(0xc8102e, { roughness: 0.25, metalness: 0.3 }), blk = mat(0x111214, { roughness: 0.5 }), glass = mat(0x0c1218, { roughness: 0.05, metalness: 0.6 });
-  g.add(extrudeSide([[-0.142, 0.056], [0.152, 0.056], [0.16, 0.07], [0.148, 0.088], [0.07, 0.104], [0.03, 0.12], [-0.03, 0.142], [-0.11, 0.142], [-0.14, 0.13], [-0.146, 0.09]], W2, red));
-  const cab = extrudeSide([[0.032, 0.118], [-0.028, 0.141], [-0.1, 0.141], [-0.1, 0.136], [-0.028, 0.136], [0.03, 0.113]], W2 - 0.03, glass, 0.004); cab.position.y = 0.004; g.add(cab);
-  for (const z of [-1, 1]) {
-    g.add(boxM(0.29, 0.008, 0.002, mat(0xffffff), 0.005, 0.078, z * (W2 / 2 + 0.0005)));
-    g.add(decal(roundel('7'), 0.05, 0.05, -0.06, 0.1, z * (W2 / 2 + 0.002), z > 0 ? 0 : Math.PI));
-    g.add(boxM(0.006, 0.01, 0.05, mat(0xfff6d8, { emissive: 0xfff6d8, emissiveIntensity: 1.2 }), 0.156, 0.077, z * 0.06));
-    g.add(boxM(0.004, 0.012, 0.05, mat(0xff2020, { emissive: 0xff1010, emissiveIntensity: 1 }), -0.146, 0.118, z * 0.06));
-    g.add(boxM(0.012, 0.03, 0.006, blk, -0.125, 0.155, z * 0.07));   // spoiler struts
-    g.add(boxM(0.05, 0.03, 0.004, red, -0.128, 0.172, z * 0.112));  // end plates
-  }
-  const wing = boxM(0.05, 0.006, 0.226, blk, -0.128, 0.172, 0); wing.rotation.z = -0.12; g.add(wing);
-  g.add(boxM(0.03, 0.006, 0.2, blk, 0.158, 0.058, 0));   // front splitter
+function parseSTL(buf) {   // binary STL -> BufferGeometry (mm)
+  const dv = new DataView(buf), n = dv.getUint32(80, true), pos = new Float32Array(n * 9);
+  for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12; for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(o + k * 4, true); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); return g; }
+function bodyRace() {   // the 3D-printable body: exactly the STL files from the download (body, wing, six click clamps)
+  const g = new THREE.Group(); const frame = new THREE.Group(); frame.scale.setScalar(0.001); frame.rotation.x = -Math.PI / 2; frame.position.y = 0.060; g.add(frame);
+  const red = mat(0xc8102e, { roughness: 0.42, metalness: 0.05 }), blk = mat(0x15161a, { roughness: 0.6 });
+  const load = (f) => fetch('print/' + f).then(r => r.arrayBuffer()).then(parseSTL);
+  const { toCreasedNormals } = window.__bgu;
+  load('racewagen_carrosserie_1stuk.stl').then(geo => { const m = new THREE.Mesh(toCreasedNormals(geo, 0.6), red); m.castShadow = true; m.userData.label = 'Carrosserie: racewagen (3D-print)'; m.userData.group = 'Carrosserie'; frame.add(m); });
+  load('racewagen_spoiler.stl').then(geo => { const m = new THREE.Mesh(toCreasedNormals(geo, 0.6), blk); m.castShadow = true; m.userData.label = 'Spoiler (3D-print)'; m.userData.group = 'Carrosserie';
+    m.matrixAutoUpdate = false; m.matrix.copy(new THREE.Matrix4().makeTranslation(-112, 0, 104).multiply(new THREE.Matrix4().makeRotationX(Math.PI))); frame.add(m); });
+  load('klikklem_x6.stl').then(geo => { geo.computeVertexNormals(); const M = (a) => new THREE.Matrix4().set(...a, 0, 0, 0, 1);
+    for (const xc of [-55, 10]) for (const mm of [M([0, 0, 1, xc - 7, 1, 0, 0, 105, 0, 1, 0, 0]), M([0, 0, -1, xc + 7, -1, 0, 0, -105, 0, 1, 0, 0])]) add(mm);
+    add(M([1, 0, 0, 135, 0, 0, -1, 7, 0, 1, 0, 0])); add(M([-1, 0, 0, -135, 0, 0, 1, -7, 0, 1, 0, 0]));
+    function add(mm) { const m = new THREE.Mesh(geo, blk); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.userData.label = 'Klikklem (3D-print)'; m.userData.group = 'Carrosserie'; frame.add(m); } });
+  for (const z of [-1, 1]) { const l = boxM(0.004, 0.006, 0.03, mat(0xfff6d8, { emissive: 0xfff6d8, emissiveIntensity: 0.6 }), 0.193, 0.074, z * 0.058); l.userData.lamp = true; g.add(l); }
   return g;
 }
 function bodyPolice() {
@@ -476,7 +517,7 @@ function bodyPolice() {
   const stripe = textTex(['POLITIE'], 512, 64, '#123c9a', '#ffffff', '800 46px system-ui, Arial, sans-serif');
   for (const z of [-1, 1]) {
     g.add(decal(stripe, 0.26, 0.032, 0.0, 0.078, z * (W2 / 2 + 0.002), z > 0 ? 0 : Math.PI));
-    g.add(boxM(0.006, 0.012, 0.05, mat(0xfff6d8, { emissive: 0xfff6d8, emissiveIntensity: 1.2 }), 0.158, 0.082, z * 0.06));
+    { const l = boxM(0.006, 0.012, 0.05, mat(0xfff6d8, { emissive: 0xfff6d8, emissiveIntensity: 0.6 }), 0.158, 0.082, z * 0.06); l.userData.lamp = true; g.add(l); }
     g.add(boxM(0.004, 0.014, 0.04, mat(0xff2020, { emissive: 0xff1010, emissiveIntensity: 1 }), -0.146, 0.11, z * 0.065));
   }
   const bar = new THREE.Group(); bar.position.set(-0.04, 0.149, 0); g.add(bar);
@@ -525,7 +566,7 @@ function bodySoapbox() {
   g.add(boxM(0.012, 0.03, 0.2, wood, 0.162, 0.07, 0));
   return g;
 }
-const BODIES = [['geen', 'Zonder'], ['race', 'Racewagen'], ['politie', 'Politie'], ['raket', 'Raket'], ['zeepkist', 'Zeepkist']];
+const BODIES = [['geen', 'Zonder'], ['race', 'Racewagen (3D-print)'], ['politie', 'Politie'], ['raket', 'Raket'], ['zeepkist', 'Zeepkist']];
 const BUILDB = { race: bodyRace, politie: bodyPolice, raket: bodyRocket, zeepkist: bodySoapbox };
 function setBody(id) {
   if (!BODIES.some(b => b[0] === id)) id = 'geen';
@@ -541,7 +582,8 @@ $('bodies').addEventListener('click', e => { const b = e.target.closest('button'
 let mode = 'view';
 const st = { x: 0, z: 0, th: 0, vL: 0, vR: 0, v: 0, w: 0, wheelL: 0, wheelR: 0 };
 const input = { t: 0, s: 0, turbo: false, auto: false, keys: {} };
-const VMAX = 1.1, VTURBO = 2.0;   // m/s (the toy is tiny: this looks like a fast real car)
+const VMAX = 0.9, TURBO = 1.8;   // m/s: the poster's estimate for the real car is 0.8-0.9 m/s; turbo is the spoiler joke
+let speedPct = 0.6;
 function resetCar() { camInit = false; st.x = curEnv === 'circuit' ? START_X - 0.5 : 0; st.z = 0; st.th = 0; st.vL = st.vR = st.v = st.w = 0; lapState.reset(); }
 function setMode(m) {
   mode = m; document.body.classList.toggle('drive', m === 'drive'); $('mView').setAttribute('aria-pressed', m === 'view'); $('mDrive').setAttribute('aria-pressed', m === 'drive');
@@ -564,9 +606,9 @@ pad.addEventListener('pointerdown', e => { padId = e.pointerId; pad.setPointerCa
 pad.addEventListener('pointermove', e => { if (e.pointerId === padId) padMove(e); });
 const padEnd = e => { if (e.pointerId !== padId) return; padId = null; input.t = input.s = 0; knob.style.transform = ''; };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
-addEventListener('keydown', e => { if (mode !== 'drive') return; input.keys[e.code] = true; if (e.code === 'Space') { setTurbo(true); e.preventDefault(); } if (e.code === 'KeyH') horn(); if (e.code === 'KeyP') toggleAuto(); if (e.code === 'KeyC') cycleCam();
+addEventListener('keydown', e => { if (mode !== 'drive') return; input.keys[e.code] = true; if (e.code === 'Space') { setTurbo(true); e.preventDefault(); } if (e.code === 'KeyH' && !e.repeat) hornStart(); if (e.code === 'KeyL') setLight(); if (e.code === 'KeyP') toggleAuto(); if (e.code === 'KeyC') cycleCam();
   if (/^Arrow|Key[WASD]/.test(e.code)) { e.preventDefault(); if (input.auto) toggleAuto(false); } });
-addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'Space') setTurbo(false); });
+addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'Space') setTurbo(false); if (e.code === 'KeyH') hornStop(); });
 function setTurbo(on) { input.turbo = on; $('turbo').setAttribute('aria-pressed', on); }
 $('turbo').addEventListener('pointerdown', e => { e.preventDefault(); setTurbo(true); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('turbo').addEventListener(ev, () => setTurbo(false));
@@ -575,8 +617,25 @@ $('auto').addEventListener('click', () => toggleAuto());
 const CAMS = ['achter', 'boven', 'ver']; let camIdx = 0;
 function cycleCam() { camIdx = (camIdx + 1) % CAMS.length; $('camBtn').textContent = 'Camera: ' + CAMS[camIdx]; }
 $('camBtn').addEventListener('click', cycleCam);
-$('horn').addEventListener('click', horn);
 let tTimer = 0; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), 3200); }
+
+function setSpeed(v) { speedPct = v / 100; $('speed').value = $('speed2').value = v; $('speedVal').textContent = $('speedVal2').textContent = v; }
+$('speed').addEventListener('input', e => setSpeed(+e.target.value)); $('speed2').addEventListener('input', e => setSpeed(+e.target.value));
+function setCtl(c) { document.body.classList.toggle('ctl-pad', c === 'pad'); document.querySelectorAll('#ctlStyle button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); }
+$('ctlStyle').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCtl(b.dataset.c); });
+document.querySelectorAll('.dpad button').forEach(b => { const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} input.keys[k] = true; b.setAttribute('aria-pressed', true); if (input.auto) toggleAuto(false); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { input.keys[k] = false; b.setAttribute('aria-pressed', false); }); });
+$('bA').addEventListener('click', () => toggleAuto());
+$('bB').addEventListener('pointerdown', e => { e.preventDefault(); setTurbo(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('bB').addEventListener(ev, () => setTurbo(false));
+$('bC').addEventListener('click', cycleCam);
+$('bD').addEventListener('click', () => { toggleAuto(false); st.vL = st.vR = 0; Object.keys(input.keys).forEach(k => input.keys[k] = false); bleSend('X'); });
+// headlights
+const headL = new THREE.SpotLight(0xfff4dd, 0, 4, 0.5, 0.6, 1.2); headL.position.set(0.14, 0.07, 0); const headT = new THREE.Object3D(); headT.position.set(1.2, 0, 0); car.add(headL, headT); headL.target = headT;
+let lightsOn = false;
+function setLight(on) { lightsOn = on === undefined ? !lightsOn : on; headL.intensity = lightsOn ? 6 : 0; ['light', 'light2'].forEach(id => $(id).setAttribute('aria-pressed', lightsOn));
+  for (const b of Object.values(BODY)) b.traverse(o => { if (o.isMesh && o.userData.lamp) o.material.emissiveIntensity = lightsOn ? 3 : 0.6; }); }
+$('light').addEventListener('click', () => setLight()); $('light2').addEventListener('click', () => setLight());
 
 // lap timer (racecircuit)
 const lapState = { n: 0, start: 0, best: null, last: null, armed: false, reset() { this.n = 0; this.start = 0; this.best = null; this.last = null; this.armed = false; } };
@@ -619,11 +678,26 @@ function audioInit() { if (ac) return; try { ac = new (window.AudioContext || wi
   eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; engGain = ac.createGain(); engGain.gain.value = 0;
   eng.connect(f); f.connect(engGain); engGain.connect(ac.destination); eng.start(); }
 $('snd').addEventListener('click', e => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn); e.currentTarget.textContent = soundOn ? 'Geluid aan' : 'Geluid uit'; });
-function horn() { audioInit(); if (!ac) return; if (ac.state === 'suspended') ac.resume();
-  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.55); g.connect(ac.destination);
-  const pol = curBody === 'politie';
-  for (const fr of pol ? [660, 880] : [420, 520]) { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = fr; if (pol) { o.frequency.setValueAtTime(660, ac.currentTime); o.frequency.setValueAtTime(880, ac.currentTime + 0.27); } o.connect(g); o.start(); o.stop(ac.currentTime + 0.56); }
-  if (pol) siren = 2.5; }
+let hornNodes = null;
+function hornStart() { audioInit(); if (!ac) return; if (ac.state === 'suspended') ac.resume(); if (hornNodes) return;
+  const t = ac.currentTime, out = ac.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.3, t + 0.03);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7;
+  const shaper = ac.createWaveShaper(); const curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(3 * x); } shaper.curve = curve;
+  shaper.connect(bp); bp.connect(out); out.connect(ac.destination);
+  const pol = curBody === 'politie'; const oscs = [];
+  if (pol) { const o = ac.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(440, t);
+    for (let k = 0; k < 40; k++) o.frequency.setValueAtTime(k % 2 ? 440 : 587, t + k * 0.45);   // Belgian two-tone siren
+    const g = ac.createGain(); g.gain.value = 0.35; o.connect(g); g.connect(shaper); o.start(); oscs.push(o); siren = 30; }
+  else for (const fr of [350, 440]) {   // classic dual-tone car horn (a major third apart), slightly detuned and buzzy
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = (fr === 440 ? 6 : -4);
+    const g = ac.createGain(); g.gain.value = 0.45; o.connect(g); g.connect(shaper); o.start(); oscs.push(o); }
+  hornNodes = { out, oscs }; }
+function hornStop() { if (!hornNodes) return; const t = ac.currentTime, { out, oscs } = hornNodes; hornNodes = null;
+  out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); oscs.forEach(o => o.stop(t + 0.1)); siren = 2; }
+function horn() { hornStart(); setTimeout(hornStop, 450); }
+for (const id of ['horn', 'horn2']) { const b = document.getElementById(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); hornStart(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, hornStop); }
 let siren = 0;
 
 // ================= main loop =================
@@ -635,7 +709,7 @@ function physics(dt) {
   bleTick(t, s, performance.now());
   // differential drive, as on the real car: steering = one wheel faster than the other
   const env = ENV[curEnv] || {}; const off = env.slow ? env.slow(st.x, st.z) : false;
-  const vmax = (input.turbo ? VTURBO : VMAX) * (off ? 0.45 : 1);
+  const vmax = VMAX * speedPct * (input.turbo ? TURBO : 1) * (off ? 0.45 : 1) * (input.auto ? Math.max(1, 0.75 / speedPct) : 1);
   let tL = t + 0.55 * s, tR = t - 0.55 * s; const m = Math.max(1, Math.abs(tL), Math.abs(tR)); tL /= m; tR /= m;
   const acc = (a, b) => a + Math.max(-dt * 2.6, Math.min(dt * 2.6, b - a)) ;
   st.vL = acc(st.vL, tL * vmax); st.vR = acc(st.vR, tR * vmax);
@@ -696,7 +770,11 @@ function render() {
     key.target.position.copy(car.position); key.position.copy(car.position).add(sunDir.clone().normalize().multiplyScalar(1.4));
   }
   renderer.render(scene, camera);
+  fpsN++; fpsT += dt; if (fpsT > 2) { const fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
+    if (fps < 40 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); resize(); }
+    else if (fps > 57 && dpr < dprMax) { dpr = Math.min(dprMax, dpr + 0.25); renderer.setPixelRatio(dpr); resize(); } }
 }
+let fpsN = 0, fpsT = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 55 : 38; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 renderer.setAnimationLoop(render);
